@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Admin Duyệt Thiết Bị - LauChim</title>
+<style>
+body { font-family: system-ui, sans-serif; background: #121212; color: #fff; padding: 16px; margin: 0; }
+h2 { text-align: center; color: #4caf50; margin-bottom: 20px; }
+
+/* Giao diện khung đăng nhập */
+.login-box { max-width: 360px; margin: 60px auto; background: #1e1e1e; padding: 24px; border-radius: 12px; box-shadow: 0 4px 12px rgba(0,0,0,0.5); }
+.login-box input { width: 100%; padding: 12px; margin-bottom: 14px; border-radius: 6px; border: 1px solid #333; background: #2c2c2c; color: #fff; box-sizing: border-box; font-size: 14px; }
+.login-box button { width: 100%; padding: 12px; background: #4caf50; color: white; border: none; border-radius: 6px; font-weight: bold; font-size: 15px; cursor: pointer; }
+.error-msg { color: #f44336; font-size: 13px; text-align: center; margin-top: 10px; }
+
+/* Giao diện trang quản lý */
+.header-bar { display: flex; justify-content: space-between; align-items: center; max-width: 600px; margin: 0 auto 20px auto; }
+.btn-logout { background: #333; color: #bbb; padding: 8px 14px; border: none; border-radius: 6px; cursor: pointer; font-size: 13px; flex: none; }
+#admin-panel { max-width: 600px; margin: 0 auto; }
+
+.card { background: #1e1e1e; border-radius: 10px; padding: 15px; margin-bottom: 12px; border-left: 5px solid #ff9800; }
+.card.approved { border-left-color: #4caf50; }
+.card.rejected { border-left-color: #f44336; }
+.code { font-size: 18px; font-weight: bold; color: #00e5ff; }
+.info { font-size: 14px; color: #bbb; margin: 6px 0; }
+.actions { display: flex; gap: 10px; margin-top: 12px; }
+button { flex: 1; padding: 10px; border: none; border-radius: 6px; font-weight: bold; cursor: pointer; font-size: 14px; }
+.btn-approve { background: #4caf50; color: white; }
+.btn-reject { background: #f44336; color: white; }
+.btn-delete { background: #555; color: white; flex: 0.5; }
+</style>
+</head>
+<body>
+
+<!-- KHUNG ĐĂNG NHẬP -->
+<div id="login-section" class="login-box">
+    <h2 style="margin-top:0;">Đăng Nhập Admin</h2>
+    <input type="email" id="admin-email" placeholder="Email quản trị viên" required>
+    <input type="password" id="admin-password" placeholder="Mật khẩu" required>
+    <button id="btn-login">Đăng Nhập</button>
+    <div id="login-error" class="error-msg"></div>
+</div>
+
+<!-- KHUNG QUẢN LÝ (ẨN KHI CHƯA ĐĂNG NHẬP) -->
+<div id="admin-panel" style="display: none;">
+    <div class="header-bar">
+        <h2 style="margin:0;">Quản Lý Kích Hoạt</h2>
+        <button id="btn-logout" class="btn-logout">Đăng xuất</button>
+    </div>
+    <div id="list">Đang tải danh sách...</div>
+</div>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js";
+import { getDatabase, ref, onValue, update, remove, off } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-database.js";
+
+import { getAuth, signInWithEmailAndPassword, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js";
+
+const firebaseConfig = {
+    apiKey: "AIzaSyCas6YihHSSXBFMTYvO_gDazsIxQ3N5qlo",
+    authDomain: "lauchim.firebaseapp.com",
+    databaseURL: "https://lauchim-default-rtdb.asia-southeast1.firebasedatabase.app",
+    projectId: "lauchim",
+};
+
+const app = initializeApp(firebaseConfig);
+const db = getDatabase(app);
+const auth = getAuth(app);
+const requestsRef = ref(db, 'device_requests');
+
+const loginSection = document.getElementById('login-section');
+const adminPanel = document.getElementById('admin-panel');
+const loginError = document.getElementById('login-error');
+
+// Xử lý nút Đăng nhập
+document.getElementById('btn-login').addEventListener('click', async () => {
+    const email = document.getElementById('admin-email').value.trim();
+    const password = document.getElementById('admin-password').value;
+    loginError.textContent = '';
+
+    if (!email || !password) {
+        loginError.textContent = 'Vui lòng nhập đầy đủ Email và Mật khẩu.';
+        return;
+    }
+
+    try {
+        await signInWithEmailAndPassword(auth, email, password);
+    } catch (error) {
+        loginError.textContent = 'Sai email hoặc mật khẩu!';
+    }
+});
+
+// Xử lý nút Đăng xuất
+document.getElementById('btn-logout').addEventListener('click', () => {
+    signOut(auth);
+});
+
+// Theo dõi trạng thái đăng nhập
+onAuthStateChanged(auth, (user) => {
+    if (user) {
+        // Đã đăng nhập -> Hiện trang quản lý và tải dữ liệu
+        loginSection.style.display = 'none';
+        adminPanel.style.display = 'block';
+        loadDeviceList();
+    } else {
+        // Chưa đăng nhập -> Hiện khung đăng nhập và ngắt kết nối dữ liệu
+        loginSection.style.display = 'block';
+        adminPanel.style.display = 'none';
+        off(requestsRef);
+    }
+});
+
+function loadDeviceList() {
+    onValue(requestsRef, (snapshot) => {
+        const listEl = document.getElementById('list');
+        listEl.innerHTML = '';
+
+        if (!snapshot.exists()) {
+            listEl.innerHTML = '<p style="text-align:center;color:#888;">Chưa có yêu cầu nào.</p>';
+            return;
+        }
+
+        snapshot.forEach((child) => {
+            const deviceId = child.key;
+            const data = child.val();
+            const status = data.status || 'pending';
+
+            const card = document.createElement('div');
+            card.className = `card ${status}`;
+            card.innerHTML = `
+            <div class="code">${data.requestCode || 'N/A'} <span style="font-size:12px;color:#aaa;">(${status.toUpperCase()})</span></div>
+            <div class="info">Thiết bị: <b>${data.deviceName || 'Không rõ'}</b></div>
+            <div class="info">ID: ${deviceId}</div>
+            <div class="actions">
+            <button class="btn-approve" onclick="setStatus('${deviceId}', 'approved')">Duyệt</button>
+            <button class="btn-reject" onclick="setStatus('${deviceId}', 'rejected')">Từ chối</button>
+            <button class="btn-delete" onclick="deleteDevice('${deviceId}')">Xóa</button>
+            </div>
+            `;
+            listEl.appendChild(card);
+        });
+    }, (error) => {
+        document.getElementById('list').innerHTML = `<p style="text-align:center;color:#f44336;">Lỗi quyền truy cập: ${error.message}</p>`;
+    });
+}
+
+window.setStatus = (deviceId, newStatus) => {
+    update(ref(db, `device_requests/${deviceId}`), { status: newStatus });
+};
+
+window.deleteDevice = (deviceId) => {
+    if (confirm('Xóa thiết bị này khỏi danh sách?')) {
+        remove(ref(db, `device_requests/${deviceId}`));
+    }
+};
+</script>
+</body>
+</html>
