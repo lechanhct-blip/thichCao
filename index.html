@@ -48,7 +48,32 @@ button { flex: 1; padding: 10px; border: none; border-radius: 6px; font-weight: 
         <h2 style="margin:0;">Quản Lý Kích Hoạt</h2>
         <button id="btn-logout" class="btn-logout">Đăng xuất</button>
     </div>
-    <div id="list">Đang tải danh sách...</div>
+
+
+
+
+
+    
+    <div class="filter-group" style="margin: 15px 0; padding: 10px; background: #f5f5f5; border-radius: 6px;">
+  <label style="margin-right: 20px; cursor: pointer; font-weight: bold;">
+    <input type="radio" name="statusFilter" value="all" checked onchange="applyFilter()">
+    Tất cả
+  </label>
+  
+  <label style="margin-right: 20px; cursor: pointer; color: #d97706;">
+    <input type="radio" name="statusFilter" value="pending" onchange="applyFilter()">
+    ⏳ Đang chờ kích hoạt
+  </label>
+  
+  <label style="cursor: pointer; color: #16a34a;">
+    <input type="radio" name="statusFilter" value="approved" onchange="applyFilter()">
+    ✅ Đã kích hoạt
+  </label>
+</div>
+
+<!-- Nơi hiển thị danh sách -->
+<div id="device-list">Đang tải danh sách...</div>
+
 </div>
 
 <script type="module">
