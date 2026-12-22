@@ -1,0 +1,307 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Admin Duyệt Thiết Bị - LauChim V2</title>
+<style>
+body { font-family: system-ui, sans-serif; background: #121212; color: #fff; padding: 16px; margin: 0; }
+h2 { text-align: center; color: #4caf50; margin-bottom: 20px; }
+
+/* Giao diện khung đăng nhập */
+.login-box { max-width: 360px; margin: 60px auto; background: #1e1e1e; padding: 24px; border-radius: 12px; box-shadow: 0 4px 12px rgba(0,0,0,0.5); }
+.login-box input { width: 100%; padding: 12px; margin-bottom: 14px; border-radius: 6px; border: 1px solid #333; background: #2c2c2c; color: #fff; box-sizing: border-box; font-size: 14px; }
+.login-box button { width: 100%; padding: 12px; background: #4caf50; color: white; border: none; border-radius: 6px; font-weight: bold; font-size: 15px; cursor: pointer; }
+.error-msg { color: #f44336; font-size: 13px; text-align: center; margin-top: 10px; }
+
+/* Giao diện trang quản lý */
+.header-bar { display: flex; justify-content: space-between; align-items: center; max-width: 600px; margin: 0 auto 16px auto; }
+.btn-logout { background: #333; color: #bbb; padding: 8px 14px; border: none; border-radius: 6px; cursor: pointer; font-size: 13px; flex: none; }
+#admin-panel { max-width: 600px; margin: 0 auto; }
+
+/* Ô tìm kiếm */
+.search-box {
+    margin-bottom: 12px;
+}
+.search-box input {
+    width: 100%;
+    padding: 12px 14px;
+    border-radius: 8px;
+    border: 1px solid #333;
+    background: #1e1e1e;
+    color: #fff;
+    font-size: 14px;
+    box-sizing: border-box;
+    outline: none;
+    transition: border-color 0.2s;
+}
+.search-box input:focus {
+    border-color: #4caf50;
+}
+
+/* Thanh bộ lọc Radio */
+.filter-bar {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 8px;
+    background: #1e1e1e;
+    padding: 10px;
+    border-radius: 10px;
+    margin-bottom: 16px;
+}
+@media (min-width: 480px) {
+    .filter-bar {
+        grid-template-columns: repeat(4, 1fr);
+    }
+}
+.filter-option {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    padding: 9px 8px;
+    background: #2c2c2c;
+    border-radius: 6px;
+    cursor: pointer;
+    font-size: 13px;
+    font-weight: 600;
+    user-select: none;
+    border: 1px solid transparent;
+    transition: 0.2s;
+    text-align: center;
+}
+.filter-option:has(input:checked) {
+    border-color: #4caf50;
+    background: #253326;
+}
+.filter-option input[type="radio"] {
+    accent-color: #4caf50;
+    cursor: pointer;
+    margin: 0;
+}
+
+.card { background: #1e1e1e; border-radius: 10px; padding: 15px; margin-bottom: 12px; border-left: 5px solid #ff9800; }
+.card.approved { border-left-color: #4caf50; }
+.card.rejected { border-left-color: #f44336; }
+.code { font-size: 18px; font-weight: bold; color: #00e5ff; display: flex; justify-content: space-between; align-items: center; }
+.info { font-size: 14px; color: #bbb; margin: 6px 0; }
+.time { font-size: 13px; color: #888; margin-top: 6px; }
+.actions { display: flex; gap: 10px; margin-top: 12px; }
+button { flex: 1; padding: 10px; border: none; border-radius: 6px; font-weight: bold; cursor: pointer; font-size: 14px; }
+.btn-approve { background: #4caf50; color: white; }
+.btn-reject { background: #f44336; color: white; }
+.btn-delete { background: #555; color: white; flex: 0.5; }
+</style>
+</head>
+<body>
+
+<!-- KHUNG ĐĂNG NHẬP -->
+<div id="login-section" class="login-box">
+    <h2 style="margin-top:0;">Đăng Nhập Admin</h2>
+    <input type="email" id="admin-email" placeholder="Email quản trị viên" required>
+    <input type="password" id="admin-password" placeholder="Mật khẩu" required>
+    <button id="btn-login">Đăng Nhập</button>
+    <div id="login-error" class="error-msg"></div>
+</div>
+
+<!-- KHUNG QUẢN LÝ (ẨN KHI CHƯA ĐĂNG NHẬP) -->
+<div id="admin-panel" style="display: none;">
+    <div class="header-bar">
+        <h2 style="margin:0;">Quản Lý Kích Hoạt</h2>
+        <button id="btn-logout" class="btn-logout">Đăng xuất</button>
+    </div>
+
+    <!-- Ô TÌM KIẾM -->
+    <div class="search-box">
+        <input type="text" id="search-input" placeholder="🔍 Tìm theo mã yêu cầu, tên thiết bị hoặc ID...">
+    </div>
+
+    <!-- MỤC LỌC DẠNG RADIO -->
+    <div class="filter-bar">
+        <label class="filter-option">
+            <input type="radio" name="statusFilter" value="all" checked>
+            <span>Tất cả (<span id="count-all">0</span>)</span>
+        </label>
+        <label class="filter-option" style="color: #ffb74d;">
+            <input type="radio" name="statusFilter" value="pending">
+            <span>Chờ duyệt (<span id="count-pending">0</span>)</span>
+        </label>
+        <label class="filter-option" style="color: #81c784;">
+            <input type="radio" name="statusFilter" value="approved">
+            <span>Đã duyệt (<span id="count-approved">0</span>)</span>
+        </label>
+        <label class="filter-option" style="color: #e57373;">
+            <input type="radio" name="statusFilter" value="rejected">
+            <span>Từ chối (<span id="count-rejected">0</span>)</span>
+        </label>
+    </div>
+
+    <div id="list">Đang tải danh sách...</div>
+</div>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js";
+import { getDatabase, ref, onValue, update, remove, off } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-database.js";
+import { getAuth, signInWithEmailAndPassword, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js";
+
+const firebaseConfig = {
+    apiKey: "AIzaSyCas6YihHSSXBFMTYvO_gDazsIxQ3N5qlo",
+    authDomain: "lauchim.firebaseapp.com",
+    databaseURL: "https://lauchim-default-rtdb.asia-southeast1.firebasedatabase.app",
+    projectId: "lauchim",
+};
+
+const app = initializeApp(firebaseConfig);
+const db = getDatabase(app);
+const auth = getAuth(app);
+const requestsRef = ref(db, 'device_requests');
+
+const loginSection = document.getElementById('login-section');
+const adminPanel = document.getElementById('admin-panel');
+const loginError = document.getElementById('login-error');
+const searchInput = document.getElementById('search-input');
+
+let allDevices = [];
+
+// Lắng nghe sự kiện đổi nút Radio và nhập ô tìm kiếm
+document.querySelectorAll('input[name="statusFilter"]').forEach((radio) => {
+    radio.addEventListener('change', renderFilteredList);
+});
+searchInput.addEventListener('input', renderFilteredList);
+
+// Xử lý nút Đăng nhập
+document.getElementById('btn-login').addEventListener('click', async () => {
+    const email = document.getElementById('admin-email').value.trim();
+    const password = document.getElementById('admin-password').value;
+    loginError.textContent = '';
+
+    if (!email || !password) {
+        loginError.textContent = 'Vui lòng nhập đầy đủ Email và Mật khẩu.';
+        return;
+    }
+
+    try {
+        await signInWithEmailAndPassword(auth, email, password);
+    } catch (error) {
+        loginError.textContent = 'Sai email hoặc mật khẩu!';
+    }
+});
+
+// Xử lý nút Đăng xuất
+document.getElementById('btn-logout').addEventListener('click', () => {
+    signOut(auth);
+});
+
+// Theo dõi trạng thái đăng nhập
+onAuthStateChanged(auth, (user) => {
+    if (user) {
+        loginSection.style.display = 'none';
+        adminPanel.style.display = 'block';
+        loadDeviceList();
+    } else {
+        loginSection.style.display = 'block';
+        adminPanel.style.display = 'none';
+        off(requestsRef);
+    }
+});
+
+// Hàm định dạng thời gian từ timestamp
+function formatTime(timestamp) {
+    if (!timestamp) return 'Không rõ thời gian';
+    const date = new Date(Number(timestamp));
+    if (isNaN(date.getTime())) return 'Thời gian không hợp lệ';
+    return date.toLocaleString('vi-VN', {
+        hour: '2-digit',
+        minute: '2-digit',
+        second: '2-digit',
+        day: '2-digit',
+        month: '2-digit',
+        year: 'numeric'
+    });
+}
+
+function loadDeviceList() {
+    onValue(requestsRef, (snapshot) => {
+        allDevices = [];
+
+        if (snapshot.exists()) {
+            snapshot.forEach((child) => {
+                allDevices.push({
+                    deviceId: child.key,
+                    ...child.val()
+                });
+            });
+        }
+
+        // Sắp xếp yêu cầu mới nhất lên đầu
+        allDevices.sort((a, b) => (b.requestedAt || 0) - (a.requestedAt || 0));
+
+        // Cập nhật số lượng trên 4 nút Radio
+        document.getElementById('count-all').textContent = allDevices.length;
+        document.getElementById('count-pending').textContent = allDevices.filter(d => (d.status || 'pending') === 'pending').length;
+        document.getElementById('count-approved').textContent = allDevices.filter(d => d.status === 'approved').length;
+        document.getElementById('count-rejected').textContent = allDevices.filter(d => d.status === 'rejected').length;
+
+        renderFilteredList();
+    }, (error) => {
+        document.getElementById('list').innerHTML = `<p style="text-align:center;color:#f44336;">Lỗi quyền truy cập: ${error.message}</p>`;
+    });
+}
+
+function renderFilteredList() {
+    const listEl = document.getElementById('list');
+    const selectedStatus = document.querySelector('input[name="statusFilter"]:checked').value;
+    const keyword = searchInput.value.trim().toLowerCase();
+
+    const filteredDevices = allDevices.filter(item => {
+        const status = item.status || 'pending';
+        const matchStatus = (selectedStatus === 'all') || (status === selectedStatus);
+
+        const code = (item.requestCode || '').toLowerCase();
+        const name = (item.deviceName || '').toLowerCase();
+        const id = (item.deviceId || '').toLowerCase();
+        const matchKeyword = !keyword || code.includes(keyword) || name.includes(keyword) || id.includes(keyword);
+
+        return matchStatus && matchKeyword;
+    });
+
+    listEl.innerHTML = '';
+
+    if (filteredDevices.length === 0) {
+        listEl.innerHTML = '<p style="text-align:center;color:#888;margin-top:30px;">Không tìm thấy thiết bị nào phù hợp.</p>';
+        return;
+    }
+
+    filteredDevices.forEach((data) => {
+        const status = data.status || 'pending';
+        const card = document.createElement('div');
+        card.className = "card " + status;
+        card.innerHTML = 
+            '<div class="code">' +
+                '<span>' + (data.requestCode || 'N/A') + '</span>' +
+                '<span style="font-size:12px;color:#aaa;">' + status.toUpperCase() + '</span>' +
+            '</div>' +
+            '<div class="info">Thiết bị: <b>' + (data.deviceName || 'Không rõ') + '</b></div>' +
+            '<div class="info">ID: ' + data.deviceId + '</div>' +
+            '<div class="time">🕒 Yêu cầu lúc: ' + formatTime(data.requestedAt) + '</div>' +
+            '<div class="actions">' +
+                '<button class="btn-approve" onclick="setStatus(\'' + data.deviceId + '\', \'approved\')">Duyệt</button>' +
+                '<button class="btn-reject" onclick="setStatus(\'' + data.deviceId + '\', \'rejected\')">Từ chối</button>' +
+                '<button class="btn-delete" onclick="deleteDevice(\'' + data.deviceId + '\')">Xóa</button>' +
+            '</div>';
+        listEl.appendChild(card);
+    });
+}
+
+window.setStatus = (deviceId, newStatus) => {
+    update(ref(db, "device_requests/" + deviceId), { status: newStatus });
+};
+
+window.deleteDevice = (deviceId) => {
+    if (confirm('Xóa thiết bị này khỏi danh sách?')) {
+        remove(ref(db, "device_requests/" + deviceId));
+    }
+};
+</script>
+</body>
+</html>
