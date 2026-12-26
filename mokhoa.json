@@ -1,1 +1,6 @@
-abc
+{
+  "name": "Kích hoạt hệ thống",
+  "description": "abc",
+  "manifestVersion": 1,
+  "pluginLists": []
+}
