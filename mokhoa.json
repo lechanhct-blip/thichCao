@@ -1,6 +1,8 @@
 {
   "name": "Giải Trí",
   "description": "https://vtvgo.vn/abc/data",
-  "manifestVersion": 1,
-  "pluginLists": []
+  "manifestVersion": 15,
+  "pluginLists": [
+    "https://vtvgo.vn/datavip/repo.json"
+  ]
 }
