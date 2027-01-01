@@ -455,12 +455,31 @@ function renderFilteredList() {
         const lastLogin = getLastLoginTime(data);
 
         // 1. Lịch sử Auth (UID) - Sắp xếp giảm dần, phần tử đầu tiên [0] là Hiện tại
-        let uidHistoryHtml = '';
+        // let uidHistoryHtml = '';
+        // if (data.uidHistory && typeof data.uidHistory === 'object') {
+        //     const entries = Object.entries(data.uidHistory).sort((a, b) => (Number(b[1]) || 0) - (Number(a[1]) || 0));
+        //     if (entries.length > 0) {
+        //         const itemsHtml = entries.map(([uid, time], index) => {
+        //             const shortUid = uid.slice(0, 6) + '...' + uid.slice(-4);
+        //             const isCurrent = index === 0 ? ' <b style="color:#4caf50;">(Hiện tại)</b>' : '';
+        //             return `<li><code>${shortUid}</code>${isCurrent}: ${formatTime(time)}</li>`;
+        //         }).join('');
+
+        //         uidHistoryHtml = `
+        //             <details class="history-box">
+        //                 <summary>📜 Lịch sử Auth (${entries.length} phiên)</summary>
+        //                 <ul class="history-list">${itemsHtml}</ul>
+        //             </details>`;
+        //     }
+        // }
+
+
+  let uidHistoryHtml = '';
         if (data.uidHistory && typeof data.uidHistory === 'object') {
             const entries = Object.entries(data.uidHistory).sort((a, b) => (Number(b[1]) || 0) - (Number(a[1]) || 0));
             if (entries.length > 0) {
                 const itemsHtml = entries.map(([uid, time], index) => {
-                    const shortUid = uid.slice(0, 6) + '...' + uid.slice(-4);
+                    const shortUid = uid;
                     const isCurrent = index === 0 ? ' <b style="color:#4caf50;">(Hiện tại)</b>' : '';
                     return `<li><code>${shortUid}</code>${isCurrent}: ${formatTime(time)}</li>`;
                 }).join('');
@@ -473,6 +492,7 @@ function renderFilteredList() {
             }
         }
 
+      
         // 2. Lịch sử Android ID - Sắp xếp giảm dần, phần tử đầu tiên [0] là Hiện tại
         let aidHistoryHtml = '';
         if (data.androidIdHistory && typeof data.androidIdHistory === 'object') {
