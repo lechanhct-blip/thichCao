@@ -192,6 +192,16 @@ const monthFilter = document.getElementById('month-filter');
 const monthFilterWrapper = document.getElementById('month-filter-wrapper');
 const btnClearMonth = document.getElementById('btn-clear-month');
 
+/ 1. Tự động SET tháng/năm hiện tại khi mở trang
+function setDefaultCurrentMonth() {
+const now = new Date();
+const yyyy = now.getFullYear();
+const mm = String(now.getMonth() + 1).padStart(2, '0');
+monthFilter.value = ${yyyy}-${mm};
+btnClearMonth.style.display = 'block';
+}
+setDefaultCurrentMonth();
+  
 monthFilter.addEventListener('change', () => {
     btnClearMonth.style.display = monthFilter.value ? 'block' : 'none';
     updateCountsAndRender();
