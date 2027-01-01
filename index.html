@@ -64,6 +64,9 @@ button { flex: 1; padding: 10px; border: none; border-radius: 6px; font-weight: 
 .domain-input:focus { border-color: #4caf50; }
 .btn-save-domain { background: #4caf50; color: white; flex: none; padding: 9px 14px; font-size: 13px; }
 .btn-del-domain { background: #f44336; color: white; flex: none; padding: 9px 12px; font-size: 13px; }
+.domain-card.is-blocked { border-left-color: #ff9800; }
+.btn-block-domain { background: #ff9800; color: #121212; flex: none; padding: 9px 12px; font-size: 13px; }
+.btn-unblock-domain { background: #2196f3; color: white; flex: none; padding: 9px 12px; font-size: 13px; }
 
   /* Hàng tìm kiếm + lọc tháng */
 .search-row { display: flex; gap: 8px; margin-bottom: 12px; }
@@ -405,18 +408,25 @@ function renderFilteredList() {
             return;
         }
 
-        filteredDomains.forEach((item) => {
+               filteredDomains.forEach((item) => {
+            const urlStr = String(item.url || '').trim();
+            const isBlocked = /block$/i.test(urlStr);
+
             const card = document.createElement('div');
-            card.className = 'domain-card';
+            card.className = 'domain-card' + (isBlocked ? ' is-blocked' : '');
             card.innerHTML = `
                 <div class="domain-header">${item.key}</div>
                 <div class="domain-row">
-                    <input type="text" class="domain-input" id="input-domain-${item.key}" value="${item.url}">
+                    <input type="text" class="domain-input" id="input-domain-${item.key}" value="${urlStr}">
                     <button class="btn-save-domain" onclick="saveDomain('${item.key}')">Lưu</button>
+                    <button class="${isBlocked ? 'btn-unblock-domain' : 'btn-block-domain'}" onclick="toggleBlockDomain('${item.key}')">
+                        ${isBlocked ? 'Unblock' : 'Block'}
+                    </button>
                     <button class="btn-del-domain" onclick="deleteDomain('${item.key}')">Xóa</button>
                 </div>`;
             listEl.appendChild(card);
         });
+
         return;
     }
 
@@ -577,6 +587,30 @@ window.deleteDomain = (key) => {
         update(domainsRef, { [key]: null });
     }
 };
+
+
+window.toggleBlockDomain = async (key) => {
+    const inputEl = document.getElementById('input-domain-' + key);
+    const currentUrl = inputEl.value.trim();
+    if (!currentUrl) {
+        alert('URL không được để trống!');
+        return;
+    }
+
+    const isBlocked = /block$/i.test(currentUrl);
+    const updatedUrl = isBlocked
+        ? currentUrl.replace(/block$/i, '')
+        : currentUrl + 'block';
+
+    try {
+        await update(domainsRef, { [key]: updatedUrl });
+    } catch (error) {
+        alert('Lỗi cập nhật trạng thái Block: ' + error.message);
+    }
+};
+
+
+  
 </script>
 </body>
 </html>
