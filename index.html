@@ -248,7 +248,18 @@ function getLastLoginTime(device) {
     }
     return maxTime;
 }
+function getFirstLoginTime(device) {
+    let minTime = Infinity;
+    if (device.uidHistory && typeof device.uidHistory === 'object') {
+        Object.values(device.uidHistory).forEach((val) => {
+            if (typeof val === 'number' && val < minTime) minTime = val;
+        });
+    }
+    return minTime === Infinity ? device.lastActiveAt : minTime;
+}
 
+
+    
 function loadDeviceList() {
     onValue(requestsRef, (snapshot) => {
         allDevices = [];
@@ -389,7 +400,7 @@ function renderFilteredList() {
             </div>
             <div class="info">Thiết bị: <b>${data.deviceName || 'Không rõ'}</b></div>
             <div class="info" style="font-size:12px;color:#777;">ID: ${data.deviceId}</div>
-            <div class="time">🕒 Yêu cầu đầu: ${formatTime(data.lastActiveAt)}</div>
+            <div class="time">🕒 Yêu cầu đầu: ${formatTime(getFirstLoginTime(data))}</div>
             <div class="time active-time">🟢 Mở app gần nhất: ${formatTime(lastLogin)}</div>
             ${uidHistoryHtml}
             ${aidHistoryHtml}
